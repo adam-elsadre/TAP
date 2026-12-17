@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PULSE | One button timing game | TAP.</title>
+<meta name="description" content="PULSE is a one button timing game. Tap or press Space to stop the marker inside the target zone. Free to play in your browser.">
+<link rel="canonical" href="https://adamhadem12.github.io/tap/pulse/">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="../">TAP.</a>
+</header>
+
+<main class="game-page">
+  <a class="back" href="../">Back to all games</a>
+  <h1>PULSE</h1>
+  <p class="instructions">A marker sweeps back and forth along a track. Tap the game area, or press Space, to stop it inside the outlined zone. The closer to the centre, the more points you score. Consecutive perfect stops earn a combo bonus. Each round the zone shrinks and the marker speeds up. Stopping outside the zone ends the run.</p>
+
+  <div class="stats">
+    <div>Score <strong id="score">0</strong></div>
+    <div>Best <strong id="best">0</strong></div>
+    <button id="sound-toggle" class="text-button" type="button" aria-pressed="true">Sound: On</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game-canvas" aria-label="PULSE game area"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlay-title">PULSE</div>
+      <p class="overlay-text" id="overlay-text"></p>
+      <button class="primary-button" id="overlay-button" type="button">Start</button>
+    </div>
+  </div>
+
+  <aside class="ad-slot" data-ad-slot="game-pulse" aria-label="Reserved advertising area">
+    <span>Advertising area (reserved)</span>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <a href="../about.html">About</a>
+    <a href="../privacy.html">Privacy</a>
+    <a href="../about.html#contact">Contact</a>
+  </nav>
+  <p>&copy; 2026 TAP. Personal bests are saved on this device only.</p>
+</footer>
+
+<script src="../js/storage.js"></script>
+<script src="../js/sound.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/games/pulse.js"></script>
+</body>
+</html>
