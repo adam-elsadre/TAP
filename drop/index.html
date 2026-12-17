@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DROP | One button falling game | TAP.</title>
+<meta name="description" content="DROP is a one button falling game. Tap or press Space to float, then drop through the gaps. Free to play in your browser.">
+<link rel="canonical" href="https://adamhadem12.github.io/tap/drop/">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="../">TAP.</a>
+</header>
+
+<main class="game-page">
+  <a class="back" href="../">Back to all games</a>
+  <h1>DROP</h1>
+  <p class="instructions">Your ball falls and slides from side to side on its own. Barriers with a gap rise from below. Tap the game area, or press Space, to float upward and wait. Let go to fall, and line the ball up so it drops through each gap. Each barrier you pass scores one point.</p>
+
+  <div class="stats">
+    <div>Score <strong id="score">0</strong></div>
+    <div>Best <strong id="best">0</strong></div>
+    <button id="sound-toggle" class="text-button" type="button" aria-pressed="true">Sound: On</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game-canvas" aria-label="DROP game area"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlay-title">DROP</div>
+      <p class="overlay-text" id="overlay-text"></p>
+      <button class="primary-button" id="overlay-button" type="button">Start</button>
+    </div>
+  </div>
+
+  <aside class="ad-slot" data-ad-slot="game-drop" aria-label="Reserved advertising area">
+    <span>Advertising area (reserved)</span>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <a href="../about.html">About</a>
+    <a href="../privacy.html">Privacy</a>
+    <a href="../about.html#contact">Contact</a>
+  </nav>
+  <p>&copy; 2026 TAP. Personal bests are saved on this device only.</p>
+</footer>
+
+<script src="../js/storage.js"></script>
+<script src="../js/sound.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/games/drop.js"></script>
+</body>
+</html>
