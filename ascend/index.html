@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCEND | One button platform climber | TAP.</title>
+<meta name="description" content="ASCEND is a one button platform climbing game. Tap or press Space to jump upward from platform to platform. Free to play in your browser.">
+<link rel="canonical" href="https://adamhadem12.github.io/tap/ascend/">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="../">TAP.</a>
+</header>
+
+<main class="game-page">
+  <a class="back" href="../">Back to all games</a>
+  <h1>ASCEND</h1>
+  <p class="instructions">Your square walks back and forth along its platform. Tap the game area, or press Space, to jump. The dotted line shows where a jump would take you right now, so time it to land on the platform above. Falling off the bottom of the screen ends the run. Each new platform you reach scores one point. Platforms shrink and move faster as you climb.</p>
+
+  <div class="stats">
+    <div>Score <strong id="score">0</strong></div>
+    <div>Best <strong id="best">0</strong></div>
+    <button id="sound-toggle" class="text-button" type="button" aria-pressed="true">Sound: On</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="game-canvas" aria-label="ASCEND game area"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlay-title">ASCEND</div>
+      <p class="overlay-text" id="overlay-text"></p>
+      <button class="primary-button" id="overlay-button" type="button">Start</button>
+    </div>
+  </div>
+
+  <aside class="ad-slot" data-ad-slot="game-ascend" aria-label="Reserved advertising area">
+    <span>Advertising area (reserved)</span>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <a href="../about.html">About</a>
+    <a href="../privacy.html">Privacy</a>
+    <a href="../about.html#contact">Contact</a>
+  </nav>
+  <p>&copy; 2026 TAP. Personal bests are saved on this device only.</p>
+</footer>
+
+<script src="../js/storage.js"></script>
+<script src="../js/sound.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/games/ascend.js"></script>
+</body>
+</html>
