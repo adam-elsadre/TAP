@@ -1,125 +1,55 @@
-(function () {
-  var W = 400, H = 440, GROUND = 370;
-  var GRAVITY = 2200, JUMP = 760;
-  var PX = 70, SIZE = 28;
-  var py, vy, onGround, buffer, time, speed, obstacles, sinceSpawn, gapNeeded, marks;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOP | One button jumping game | TAP.</title>
+<meta name="description" content="HOP is an endless jumping game. Tap or press Space to jump over obstacles. Free to play in your browser.">
+<link rel="canonical" href="https://adamhadem12.github.io/tap/hop/">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="../">TAP.</a>
+</header>
 
-  function rand(a, b) { return a + Math.random() * (b - a); }
+<main class="game-page">
+  <a class="back" href="../">Back to all games</a>
+  <h1>HOP</h1>
+  <p class="instructions">Your square runs forward on its own. Tap the game area, or press Space on a keyboard, to jump over each obstacle. The pace slowly increases. Each obstacle you clear scores one point.</p>
 
-  function spawn() {
-    var s = game.score, r = Math.random(), w, h;
-    if (s >= 10 && r < 0.25) { w = rand(46, 60); h = rand(30, 40); }
-    else if (s >= 5 && r < 0.5) { w = rand(22, 28); h = rand(50, 60); }
-    else { w = rand(20, 26); h = rand(30, 48); }
-    obstacles.push({ x: W + 10, w: w, h: h, passed: false });
-    sinceSpawn = 0;
-    gapNeeded = w + speed * 0.75 + Math.random() * speed * 0.9;
-  }
+  <div class="stats">
+    <div>Score <strong id="score">0</strong></div>
+    <div>Best <strong id="best">0</strong></div>
+    <button id="sound-toggle" class="text-button" type="button" aria-pressed="true">Sound: On</button>
+  </div>
 
-  var game = {
-    id: "hop",
-    name: "HOP",
-    hint: "Tap or press Space to jump.",
-    width: W,
-    height: H,
-    score: 0,
-    over: false,
+  <div class="stage" id="stage">
+    <canvas id="game-canvas" aria-label="HOP game area"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-title" id="overlay-title">HOP</div>
+      <p class="overlay-text" id="overlay-text"></p>
+      <button class="primary-button" id="overlay-button" type="button">Start</button>
+    </div>
+  </div>
 
-    init: function () {
-      game.score = 0;
-      game.over = false;
-      py = GROUND - SIZE;
-      vy = 0;
-      onGround = true;
-      buffer = 0;
-      time = 0;
-      speed = 220;
-      obstacles = [];
-      sinceSpawn = 0;
-      gapNeeded = 100;
-      marks = [20, 110, 200, 290, 380];
-    },
+  <aside class="ad-slot" data-ad-slot="game-hop" aria-label="Reserved advertising area">
+    <span>Advertising area (reserved)</span>
+  </aside>
+</main>
 
-    tap: function () { buffer = 0.12; },
+<footer class="site-footer">
+  <nav aria-label="Footer">
+    <a href="../about.html">About</a>
+    <a href="../privacy.html">Privacy</a>
+    <a href="../about.html#contact">Contact</a>
+  </nav>
+  <p>&copy; 2026 TAP. Personal bests are saved on this device only.</p>
+</footer>
 
-    update: function (dt) {
-      time += dt;
-      speed = Math.min(480, 220 + time * 7);
-      var move = speed * dt;
-
-      if (buffer > 0) buffer -= dt;
-      if (onGround && buffer > 0) {
-        vy = -JUMP;
-        onGround = false;
-        buffer = 0;
-        TAP.sound.play("jump");
-      }
-      if (!onGround) {
-        vy += GRAVITY * dt;
-        py += vy * dt;
-        if (py >= GROUND - SIZE) { py = GROUND - SIZE; vy = 0; onGround = true; }
-      }
-
-      for (var i = obstacles.length - 1; i >= 0; i--) {
-        var o = obstacles[i];
-        o.x -= move;
-        if (!o.passed && o.x + o.w < PX) {
-          o.passed = true;
-          game.score++;
-          TAP.sound.play("score");
-        }
-        if (o.x + o.w < -10) obstacles.splice(i, 1);
-      }
-
-      sinceSpawn += move;
-      if (sinceSpawn >= gapNeeded) spawn();
-
-      for (var m = 0; m < marks.length; m++) {
-        marks[m] -= move;
-        if (marks[m] < -20) marks[m] += W + 40;
-      }
-
-      var ax1 = PX + 4, ax2 = PX + SIZE - 4, ay1 = py + 4, ay2 = py + SIZE - 2;
-      for (var k = 0; k < obstacles.length; k++) {
-        var b = obstacles[k];
-        var bx1 = b.x + 2, bx2 = b.x + b.w - 2, by1 = GROUND - b.h + 2;
-        if (ax2 > bx1 && ax1 < bx2 && ay2 > by1 && ay1 < GROUND) {
-          game.over = true;
-          TAP.sound.play("hit");
-          break;
-        }
-      }
-    },
-
-    draw: function (c) {
-      c.fillStyle = "#000";
-      c.fillRect(0, 0, W, H);
-
-      c.fillStyle = "#fff";
-      c.fillRect(0, GROUND, W, 2);
-
-      c.fillStyle = "#555";
-      for (var m = 0; m < marks.length; m++) {
-        c.fillRect(marks[m], GROUND + 16, 16, 2);
-        c.fillRect(marks[m] + 50, GROUND + 34, 8, 2);
-      }
-
-      c.fillStyle = "#bdbdbd";
-      for (var i = 0; i < obstacles.length; i++) {
-        var o = obstacles[i];
-        c.fillRect(o.x, GROUND - o.h, o.w, o.h);
-      }
-
-      var rot = 0;
-      if (!onGround) rot = ((vy + JUMP) / (2 * JUMP)) * (Math.PI / 2);
-      c.save();
-      c.translate(PX + SIZE / 2, py + SIZE / 2);
-      c.rotate(rot);
-      c.fillStyle = "#fff";
-      c.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
-      c.restore();
-    }
-  };
-
-  TAP.createGame(game);
-})();
+<script src="../js/storage.js"></script>
+<script src="../js/sound.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/games/hop.js"></script>
+</body>
+</html>
