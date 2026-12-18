@@ -3,7 +3,10 @@
   var S = 20;
   var G = 1500, V = 650, MAXV = 1000;
   var PT = 6;
-  var x, y, vy, dir, grounded, cur, buffer, camY, platforms;
+  var MAX_FALL = 25;
+  var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  var x, y, vy, dir, grounded, cur, buffer, camY, camMax, platforms;
+  var peak, apexY, doomed, lossText, lossAge;
 
   function speedFor(n) { return Math.min(170, 90 + n * 2); }
   function widthFor(n) { return Math.max(52, 120 - n * 2.2); }
@@ -29,6 +32,7 @@
     grounded = false;
     cur = null;
     buffer = 0;
+    apexY = y;
     TAP.sound.play("jump");
   }
 
@@ -45,6 +49,8 @@
       game.score = 0;
       game.over = false;
       platforms = [{ n: 0, cx: W / 2, y: 420, w: 150 }];
+      camMax = 420 - H * 0.8;
+      camY = camMax;
       x = W / 2;
       y = 420 - S / 2;
       vy = 0;
@@ -52,7 +58,11 @@
       grounded = true;
       cur = platforms[0];
       buffer = 0;
-      camY = 0;
+      peak = 0;
+      apexY = y;
+      doomed = false;
+      lossText = "";
+      lossAge = 9;
       while (platforms[platforms.length - 1].y > camY - 120) {
         addPlatform(platforms[platforms.length - 1]);
       }
@@ -63,6 +73,7 @@
     update: function (dt) {
       var hs = speedFor(game.score);
       if (buffer > 0) buffer -= dt;
+      if (lossAge < 9) lossAge += dt;
 
       if (grounded) {
         x += dir * hs * dt;
@@ -78,8 +89,9 @@
         x += dir * hs * dt;
         if (x < S / 2) { x = S / 2; dir = 1; }
         else if (x > W - S / 2) { x = W - S / 2; dir = -1; }
+        if (y < apexY) apexY = y;
 
-        if (vy > 0) {
+        if (vy > 0 && !doomed) {
           var bottom = y + S / 2;
           for (var i = 0; i < platforms.length; i++) {
             var p = platforms[i];
@@ -90,26 +102,45 @@
               cur = p;
               if (x < p.cx - p.w / 2) x = p.cx - p.w / 2;
               if (x > p.cx + p.w / 2) x = p.cx + p.w / 2;
-              if (p.n > game.score) {
-                game.score = p.n;
+              var old = game.score;
+              game.score = p.n;
+              if (p.n > peak) peak = p.n;
+              if (p.n > old) {
                 TAP.sound.play("score");
+              } else if (p.n < old) {
+                lossText = "-" + (old - p.n);
+                lossAge = 0;
+                TAP.sound.play("hit");
               }
               if (buffer > 0) jump();
               break;
             }
           }
         }
+
+        if (!grounded && vy > 0 && !doomed) {
+          var ab = apexY + S / 2, nb = y + S / 2, cnt = 0;
+          for (var k = 0; k < platforms.length; k++) {
+            if (platforms[k].y > ab + 2 && platforms[k].y < nb - 2) cnt++;
+          }
+          if (cnt > MAX_FALL) doomed = true;
+        }
       }
 
-      var target = y - H * 0.58;
-      if (target < camY) camY += (target - camY) * Math.min(1, dt * 8);
+      if (!doomed) {
+        var up = y - H * 0.58;
+        if (up < camY) camY += (up - camY) * Math.min(1, dt * 8);
+        var dn = y - H * 0.7;
+        if (dn > camY) camY += (dn - camY) * Math.min(1, dt * 12);
+        if (camY > camMax) camY = camMax;
+      }
 
       while (platforms[platforms.length - 1].y > camY - 120) {
         addPlatform(platforms[platforms.length - 1]);
       }
-      while (platforms.length > 1 && platforms[0].y > camY + H + 120) platforms.shift();
 
       if (y - camY > H + 30) {
+        game.score = peak;
         game.over = true;
         TAP.sound.play("hit");
       }
@@ -119,11 +150,11 @@
       c.fillStyle = "#000";
       c.fillRect(0, 0, W, H);
 
+      c.fillStyle = "#bdbdbd";
       for (var i = 0; i < platforms.length; i++) {
         var p = platforms[i];
         var py = p.y - camY;
         if (py < -10 || py > H + 10) continue;
-        c.fillStyle = "#bdbdbd";
         c.fillRect(p.cx - p.w / 2, py, p.w, PT);
       }
 
@@ -144,6 +175,15 @@
 
       c.fillStyle = "#fff";
       c.fillRect(x - S / 2, y - S / 2 - camY, S, S);
+
+      if (lossAge < 1.2) {
+        c.globalAlpha = 1 - lossAge / 1.2;
+        c.textAlign = "center";
+        c.font = "800 20px " + FONT;
+        c.fillStyle = "#fff";
+        c.fillText(lossText, x, y - camY - 24 - lossAge * 20);
+        c.globalAlpha = 1;
+      }
     }
   };
 
