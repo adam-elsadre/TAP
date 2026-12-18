@@ -1,24 +1,26 @@
 (function () {
-  var W = 400, H = 440, GROUND = 370;
-  var GRAVITY = 2200, JUMP = 760;
-  var PX = 70, SIZE = 28;
-  var py, vy, onGround, buffer, time, speed, obstacles, sinceSpawn, gapNeeded, marks;
+  var W = 360, H = 520;
+  var R = 9, T = 14;
+  var GRAV = 1100, IMPULSE = 380, MAXV = 800, SPACING = 250;
+  var FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  var x, y, vy, dir, passed, barriers, camOff, camY, pops;
 
-  function rand(a, b) { return a + Math.random() * (b - a); }
+  function gapWidth() { return Math.max(90, 150 - passed * 2.5); }
+  function hSpeed() { return Math.min(200, 110 + passed * 3); }
 
-  function spawn() {
-    var s = game.score, r = Math.random(), w, h;
-    if (s >= 10 && r < 0.25) { w = rand(46, 60); h = rand(30, 40); }
-    else if (s >= 5 && r < 0.5) { w = rand(22, 28); h = rand(50, 60); }
-    else { w = rand(20, 26); h = rand(30, 48); }
-    obstacles.push({ x: W + 10, w: w, h: h, passed: false });
-    sinceSpawn = 0;
-    gapNeeded = w + speed * 0.75 + Math.random() * speed * 0.9;
+  function addBarrier(by) {
+    var gw = gapWidth();
+    barriers.push({
+      y: by,
+      gw: gw,
+      gx: 20 + Math.random() * (W - 40 - gw),
+      passed: false
+    });
   }
 
   var game = {
-    id: "hop",
-    name: "HOP",
+    id: "drop",
+    name: "DROP",
     hint: "Tap or press Space to jump.",
     width: W,
     height: H,
@@ -28,66 +30,69 @@
     init: function () {
       game.score = 0;
       game.over = false;
-      py = GROUND - SIZE;
+      x = W / 2;
+      y = 0;
       vy = 0;
-      onGround = true;
-      buffer = 0;
-      time = 0;
-      speed = 220;
-      obstacles = [];
-      sinceSpawn = 0;
-      gapNeeded = 100;
-      marks = [20, 110, 200, 290, 380];
+      dir = Math.random() < 0.5 ? -1 : 1;
+      passed = 0;
+      barriers = [];
+      pops = [];
+      camOff = H * 0.3;
+      camY = y - camOff;
+      addBarrier(320);
     },
 
-    tap: function () { buffer = 0.12; },
+    tap: function () {
+      vy = -IMPULSE;
+      TAP.sound.play("jump");
+    },
 
     update: function (dt) {
-      time += dt;
-      speed = Math.min(480, 220 + time * 7);
-      var move = speed * dt;
+      var n = Math.max(1, Math.ceil(Math.abs(vy * dt) / 6));
+      var h = dt / n;
 
-      if (buffer > 0) buffer -= dt;
-      if (onGround && buffer > 0) {
-        vy = -JUMP;
-        onGround = false;
-        buffer = 0;
-        TAP.sound.play("jump");
-      }
-      if (!onGround) {
-        vy += GRAVITY * dt;
-        py += vy * dt;
-        if (py >= GROUND - SIZE) { py = GROUND - SIZE; vy = 0; onGround = true; }
-      }
+      for (var s = 0; s < n; s++) {
+        vy = Math.min(MAXV, vy + GRAV * h);
+        y += vy * h;
+        x += dir * hSpeed() * h;
 
-      for (var i = obstacles.length - 1; i >= 0; i--) {
-        var o = obstacles[i];
-        o.x -= move;
-        if (!o.passed && o.x + o.w < PX) {
-          o.passed = true;
-          game.score++;
-          TAP.sound.play("score");
+        if (x < R) { x = R; dir = 1; vy = 0; }
+        else if (x > W - R) { x = W - R; dir = -1; vy = 0; }
+
+        for (var i = 0; i < barriers.length; i++) {
+          var b = barriers[i];
+          if (b.passed) continue;
+          if (y - R > b.y + T / 2) {
+            b.passed = true;
+            passed++;
+            var pts = 1 + Math.floor(Math.max(vy, 0) / 250);
+            game.score += pts;
+            TAP.sound.play("score");
+            if (pts > 1) pops.push({ x: x, y: b.y, pts: pts, age: 0 });
+          } else if (Math.abs(y - b.y) < R + T / 2) {
+            if (x - R + 2 < b.gx || x + R - 2 > b.gx + b.gw) {
+              game.over = true;
+              TAP.sound.play("hit");
+              return;
+            }
+          }
         }
-        if (o.x + o.w < -10) obstacles.splice(i, 1);
       }
 
-      sinceSpawn += move;
-      if (sinceSpawn >= gapNeeded) spawn();
+      var target = H * 0.3 - Math.min(Math.max(vy, 0) / MAXV, 1) * H * 0.14;
+      camOff += (target - camOff) * Math.min(1, dt * 5);
+      camY = y - camOff;
 
-      for (var m = 0; m < marks.length; m++) {
-        marks[m] -= move;
-        if (marks[m] < -20) marks[m] += W + 40;
+      var last = barriers[barriers.length - 1];
+      while (last.y < camY + H + 300) {
+        addBarrier(last.y + SPACING);
+        last = barriers[barriers.length - 1];
       }
+      while (barriers.length > 1 && barriers[0].y < camY - 60) barriers.shift();
 
-      var ax1 = PX + 4, ax2 = PX + SIZE - 4, ay1 = py + 4, ay2 = py + SIZE - 2;
-      for (var k = 0; k < obstacles.length; k++) {
-        var b = obstacles[k];
-        var bx1 = b.x + 2, bx2 = b.x + b.w - 2, by1 = GROUND - b.h + 2;
-        if (ax2 > bx1 && ax1 < bx2 && ay2 > by1 && ay1 < GROUND) {
-          game.over = true;
-          TAP.sound.play("hit");
-          break;
-        }
+      for (var p = pops.length - 1; p >= 0; p--) {
+        pops[p].age += dt;
+        if (pops[p].age > 0.8) pops.splice(p, 1);
       }
     },
 
@@ -95,29 +100,40 @@
       c.fillStyle = "#000";
       c.fillRect(0, 0, W, H);
 
-      c.fillStyle = "#fff";
-      c.fillRect(0, GROUND, W, 2);
-
-      c.fillStyle = "#555";
-      for (var m = 0; m < marks.length; m++) {
-        c.fillRect(marks[m], GROUND + 16, 16, 2);
-        c.fillRect(marks[m] + 50, GROUND + 34, 8, 2);
+      var sx = x, sy = y - camY;
+      var len = (Math.max(vy, 0) / MAXV) * 50;
+      if (len > 6) {
+        c.strokeStyle = "#555";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(sx, sy - R - len);
+        c.lineTo(sx, sy - R);
+        c.stroke();
       }
 
       c.fillStyle = "#bdbdbd";
-      for (var i = 0; i < obstacles.length; i++) {
-        var o = obstacles[i];
-        c.fillRect(o.x, GROUND - o.h, o.w, o.h);
+      for (var i = 0; i < barriers.length; i++) {
+        var b = barriers[i];
+        var by = b.y - camY;
+        if (by < -T || by > H + T) continue;
+        c.fillRect(0, by - T / 2, b.gx, T);
+        c.fillRect(b.gx + b.gw, by - T / 2, W - b.gx - b.gw, T);
       }
 
-      var rot = 0;
-      if (!onGround) rot = ((vy + JUMP) / (2 * JUMP)) * (Math.PI / 2);
-      c.save();
-      c.translate(PX + SIZE / 2, py + SIZE / 2);
-      c.rotate(rot);
+      c.textAlign = "center";
+      c.font = "800 18px " + FONT;
+      for (var p = 0; p < pops.length; p++) {
+        var q = pops[p];
+        c.globalAlpha = 1 - q.age / 0.8;
+        c.fillStyle = "#fff";
+        c.fillText("+" + q.pts, q.x, q.y - camY - q.age * 40);
+      }
+      c.globalAlpha = 1;
+
       c.fillStyle = "#fff";
-      c.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
-      c.restore();
+      c.beginPath();
+      c.arc(sx, sy, R, 0, Math.PI * 2);
+      c.fill();
     }
   };
 
