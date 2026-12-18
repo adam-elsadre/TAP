@@ -61,6 +61,11 @@
         if (x < R) { x = R; dir = 1; }
         else if (x > W - R) { x = W - R; dir = -1; }
 
+        if (y - R < camY) {
+          y = camY + R;
+          if (vy < 0) vy = 0;
+        }
+
         for (var i = 0; i < barriers.length; i++) {
           var b = barriers[i];
           if (b.passed) continue;
@@ -81,12 +86,6 @@
 
       camY += panSpeed() * dt;
       if (y - camY > FOLLOW) camY = y - FOLLOW;
-
-      if (y + R < camY) {
-        game.over = true;
-        TAP.sound.play("hit");
-        return;
-      }
 
       var last = barriers[barriers.length - 1];
       while (last.y < camY + H + 200) {
@@ -115,6 +114,8 @@
       }
 
       c.fillStyle = "#fff";
+      c.fillRect(0, 0, W, 3);
+
       c.beginPath();
       c.arc(x, y - camY, R, 0, Math.PI * 2);
       c.fill();
