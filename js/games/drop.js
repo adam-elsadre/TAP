@@ -1,28 +1,28 @@
 (function () {
   var W = 360, H = 520;
   var R = 9, T = 14;
-  var GRAV = 900, IMPULSE = 330, MAXFALL = 380;
-  var FLOOR = H * 0.72, CEIL = R + 6;
-  var x, y, vx, vy, dir, time, barriers, marks;
+  var GRAV = 1400, IMPULSE = 400, MAXV = 900;
+  var SPACING = 200;
+  var FOLLOW = H * 0.5;
+  var x, y, vy, dir, camY, time, passed, barriers, lastCx;
 
-  function gapWidth() { return Math.max(84, 150 - game.score * 2.5); }
+  function gapWidth() { return Math.max(84, 150 - passed * 2.5); }
   function hSpeed() { return Math.min(200, 100 + time * 2.5); }
-  function scrollSpeed() { return Math.min(150, 70 + time * 1.8); }
+  function panSpeed() { return Math.min(130, 60 + time * 1.5); }
 
-  function addBarrier(y) {
+  function addBarrier(by) {
     var gw = gapWidth();
-    barriers.push({
-      y: y,
-      gw: gw,
-      gx: 20 + Math.random() * (W - 40 - gw),
-      passed: false
-    });
+    var half = gw / 2;
+    var c = lastCx + (Math.random() * 2 - 1) * 100;
+    c = Math.max(20 + half, Math.min(W - 20 - half, c));
+    lastCx = c;
+    barriers.push({ y: by, gw: gw, gx: c - half, passed: false });
   }
 
   var game = {
     id: "drop",
     name: "DROP",
-    hint: "Tap or press Space to float up. Drop through the gaps.",
+    hint: "Tap or press Space to hop up.",
     width: W,
     height: H,
     score: 0,
@@ -32,15 +32,15 @@
       game.score = 0;
       game.over = false;
       x = W / 2;
-      y = 140;
-      dir = Math.random() < 0.5 ? -1 : 1;
-      vx = 0;
+      y = 120;
       vy = 0;
+      dir = Math.random() < 0.5 ? -1 : 1;
+      camY = 0;
       time = 0;
+      passed = 0;
       barriers = [];
-      addBarrier(440);
-      marks = [];
-      for (var i = 0; i < 8; i++) marks.push({ x: i % 2 ? W - 8 : 4, y: i * 70 });
+      lastCx = W / 2;
+      addBarrier(380);
     },
 
     tap: function () {
@@ -50,47 +50,50 @@
 
     update: function (dt) {
       time += dt;
-      var scroll = scrollSpeed() * dt;
+      var n = Math.max(1, Math.ceil(Math.abs(vy * dt) / 6));
+      var h = dt / n;
 
-      x += dir * hSpeed() * dt;
-      if (x < R) { x = R; dir = 1; }
-      if (x > W - R) { x = W - R; dir = -1; }
+      for (var s = 0; s < n; s++) {
+        vy = Math.min(MAXV, vy + GRAV * h);
+        y += vy * h;
+        x += dir * hSpeed() * h;
 
-      vy += GRAV * dt;
-      if (vy > MAXFALL) vy = MAXFALL;
-      y += vy * dt;
-      if (y < CEIL) { y = CEIL; if (vy < 0) vy = 0; }
-      if (y > FLOOR) { y = FLOOR; if (vy > 0) vy = 0; }
+        if (x < R) { x = R; dir = 1; }
+        else if (x > W - R) { x = W - R; dir = -1; }
 
-      for (var i = barriers.length - 1; i >= 0; i--) {
-        var b = barriers[i];
-        b.y -= scroll;
-        if (!b.passed && b.y + T / 2 < y - R) {
-          b.passed = true;
-          game.score++;
-          TAP.sound.play("score");
-        }
-        if (b.y < -30) barriers.splice(i, 1);
-      }
-
-      var last = barriers[barriers.length - 1];
-      if (!last || last.y < H - 180) addBarrier(H + 14);
-
-      for (var m = 0; m < marks.length; m++) {
-        marks[m].y -= scroll;
-        if (marks[m].y < -10) marks[m].y += H + 20;
-      }
-
-      for (var k = 0; k < barriers.length; k++) {
-        var c = barriers[k];
-        if (y + R > c.y - T / 2 && y - R < c.y + T / 2) {
-          if (x - R + 2 < c.gx || x + R - 2 > c.gx + c.gw) {
-            game.over = true;
-            TAP.sound.play("hit");
-            break;
+        for (var i = 0; i < barriers.length; i++) {
+          var b = barriers[i];
+          if (b.passed) continue;
+          if (y - R > b.y + T / 2) {
+            b.passed = true;
+            passed++;
+            game.score++;
+            TAP.sound.play("score");
+          } else if (Math.abs(y - b.y) < R + T / 2) {
+            if (x - R + 2 < b.gx || x + R - 2 > b.gx + b.gw) {
+              game.over = true;
+              TAP.sound.play("hit");
+              return;
+            }
           }
         }
       }
+
+      camY += panSpeed() * dt;
+      if (y - camY > FOLLOW) camY = y - FOLLOW;
+
+      if (y + R < camY) {
+        game.over = true;
+        TAP.sound.play("hit");
+        return;
+      }
+
+      var last = barriers[barriers.length - 1];
+      while (last.y < camY + H + 200) {
+        addBarrier(last.y + SPACING);
+        last = barriers[barriers.length - 1];
+      }
+      while (barriers.length > 1 && barriers[0].y < camY - 60) barriers.shift();
     },
 
     draw: function (c) {
@@ -98,20 +101,22 @@
       c.fillRect(0, 0, W, H);
 
       c.fillStyle = "#444";
-      for (var m = 0; m < marks.length; m++) {
-        c.fillRect(marks[m].x, marks[m].y, 4, 14);
+      for (var k = Math.floor(camY / 70); k * 70 < camY + H; k++) {
+        c.fillRect(k % 2 ? W - 8 : 4, k * 70 - camY, 4, 14);
       }
 
       c.fillStyle = "#bdbdbd";
       for (var i = 0; i < barriers.length; i++) {
         var b = barriers[i];
-        c.fillRect(0, b.y - T / 2, b.gx, T);
-        c.fillRect(b.gx + b.gw, b.y - T / 2, W - b.gx - b.gw, T);
+        var by = b.y - camY;
+        if (by < -T || by > H + T) continue;
+        c.fillRect(0, by - T / 2, b.gx, T);
+        c.fillRect(b.gx + b.gw, by - T / 2, W - b.gx - b.gw, T);
       }
 
       c.fillStyle = "#fff";
       c.beginPath();
-      c.arc(x, y, R, 0, Math.PI * 2);
+      c.arc(x, y - camY, R, 0, Math.PI * 2);
       c.fill();
     }
   };
