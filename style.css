@@ -278,3 +278,4 @@ main,
 .text-button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
 
 .game-page .ad-slot { margin: var(--s4) 0 0; }
+.ad-slot { display: none; }
