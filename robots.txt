@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adam-elsadre.github.io/TAP/sitemap.xml
