@@ -279,3 +279,10 @@ main,
 
 .game-page .ad-slot { margin: var(--s4) 0 0; }
 .ad-slot { display: none; }
+/* ADVERTISING AREAS */
+:root { --max: 768px; }
+.ad-area { max-width: 730px; margin: var(--s4) auto; }
+.ad-area__label { display: block; margin-bottom: var(--s2); color: var(--muted); font-size: 0.625rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.ad-area__unit { width: 100%; min-height: 102px; border: 1px solid var(--line); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+@media (min-width: 768px) { .ad-area__unit { min-height: 92px; } }
+.hero .ad-area { margin-bottom: 0; }
